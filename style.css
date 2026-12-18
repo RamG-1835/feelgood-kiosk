@@ -1,0 +1,614 @@
+/* 모의 키오스크 - 음식점 주문
+   기준 크기: 안내 띠 1080×260 + 키오스크 화면 1080×1920 (kiosk.js가 창 크기에 맞춰 통째로 축소·확대) */
+
+:root {
+  --brand: #a82413;        /* 키오스크 대표색: 버건디 (11/20, 메뉴 탭 띠 색으로 통일. 전에는 빨강 #d6341f) */
+  --brand-dark: #7a1a0e;   /* 진한 버건디: 가격·강조 글자, 버튼 그림자 (전에는 #a82413) */
+  --brand-tint: #f8ecea;   /* 옅은 버건디: 고른 추가 메뉴, 완료 화면 안내 칸 배경 (전에는 #fff1ec) */
+  --ink: #222222;
+  --sub: #666666;
+  --line: #dddddd;
+  --bg: #ffffff;           /* 배경 흰색 (11/19, 전에는 옅은 노란색 #fffaf3) */
+  --card: #ffffff;
+  --hl: #ffcc00;           /* 강조 색 */
+  --guide-bg: #12324f;
+  --guide-wrong: #a01818;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1c1c;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+[hidden] { display: none !important; }
+
+/* ── 전체 틀 ── */
+#frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 2180px;
+  transform-origin: 0 0;
+}
+
+/* ── 안내 띠 ── */
+#guide {
+  height: 260px;
+  padding: 0 44px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  background: var(--guide-bg);
+  color: #ffffff;
+}
+#guide.is-wrong { background: var(--guide-wrong); }
+#guide-tag {
+  flex: none;
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 36px;
+  font-weight: bold;
+}
+#guide-text {
+  margin: 0;
+  font-size: 46px;
+  line-height: 1.35;
+  font-weight: bold;
+  word-break: keep-all;
+}
+
+/* ── 키오스크 화면 ── */
+/* 11/19 배율 조정: 실제 매장 키오스크 사진(화면 폭 약 500px)을 1080 폭으로 환산해
+   글자·버튼 크기를 맞췄다. 메뉴 이름·가격 약 32~36px, 메뉴 종류 버튼 높이 약 86px,
+   아래쪽 큰 버튼 높이 약 110px. */
+#kiosk {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 위쪽 줄: 뒤로 / 제목 / 처음으로 */
+.topbar {
+  flex: none;
+  height: 110px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--brand);
+  color: #ffffff;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 40px;
+}
+/* 뒤로(<)·처음으로(집) 아이콘 버튼: 흰 상자와 글자 없이 아이콘만 */
+.nav {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav:active { background: rgba(255, 255, 255, 0.18); }
+.nav-icon {
+  width: 60px;
+  height: 60px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.body {
+  flex: 1;
+  padding: 40px 40px 0;
+}
+.body-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 140px;
+}
+.question {
+  margin: 0 0 36px;
+  font-size: 42px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 아래쪽 큰 버튼 (담기, 결제하기) */
+.bottom {
+  flex: none;
+  padding: 24px 40px 44px;
+}
+.btn-main {
+  width: 100%;
+  height: 110px;
+  border-radius: 16px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: bold;
+}
+/* 아래쪽에 버튼이 둘일 때 (취소 + 결제하기): 취소는 왼쪽에 작게, 결제하기는 오른쪽에 크게 */
+.bottom-two {
+  display: flex;
+  gap: 20px;
+}
+.bottom-two .btn-main {
+  flex: 1;
+  width: auto;
+}
+.btn-sub {
+  flex: none;
+  width: 240px;
+  height: 110px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 3px solid var(--line);
+  color: var(--sub);
+  font-size: 38px;
+  font-weight: bold;
+}
+
+/* ── 1. 시작 화면 ── */
+.screen-start {
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  background: var(--bg);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.brand-logo { display: block; height: 400px; width: auto; margin-bottom: 16px; } /* assets/logo.png (11/20) */
+.brand-name { font-size: 66px; font-weight: bold; color: var(--brand-dark); }
+.welcome { margin: 0; font-size: 42px; color: var(--sub); }
+.btn-order {
+  width: 520px;
+  height: 180px;
+  border-radius: 28px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 68px;
+  font-weight: bold;
+  box-shadow: 0 8px 0 var(--brand-dark);
+}
+.start-sub { margin: 0; font-size: 32px; color: var(--sub); }
+
+/* ── 2. 매장/포장 ── */
+.choice-row {
+  display: flex;
+  gap: 32px;
+}
+.choice {
+  flex: 1;
+  height: 420px;
+  border-radius: 24px;
+  background: var(--card);
+  border: 3px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+/* 매장: 불고기버거 세트 사진, 포장: 종이가방 사진 (11/20, assets/choice/, 600×400 = 3:2) */
+.choice-pic {
+  display: block;
+  width: 300px;
+  height: 200px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: #eef1f2;
+}
+.choice-text { font-size: 64px; font-weight: bold; }
+
+/* ── 3. 메뉴 ── */
+/* 가상 광고판 (장식, 판정과 무관) */
+.ad-banner {
+  flex: none;
+  height: 230px;
+  margin: 20px 24px;
+  padding: 0 44px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(120deg, #6a2bb8 0%, #9b3fd1 55%, #e2489a 100%);
+  color: #ffffff;
+  overflow: hidden;
+}
+.ad-text { display: flex; flex-direction: column; gap: 8px; }
+.ad-badge {
+  align-self: flex-start;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: #ffe23d;
+  color: #6a2bb8;
+  font-size: 26px;
+  font-weight: bold;
+}
+.ad-title { font-size: 52px; font-weight: bold; }
+.ad-sub { font-size: 28px; opacity: 0.9; }
+.ad-side { position: relative; flex: none; }
+.ad-photo {
+  display: block;
+  width: 260px;
+  height: 195px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 4px solid #ffffff;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* 메뉴 종류: 빨간 띠 + 고른 탭만 흰색 요철로 아래 화면과 이어진다 */
+.tabs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 100px;
+  padding: 0 24px;
+  background: var(--brand);
+}
+.tab {
+  position: relative;
+  flex: 1;
+  height: 76px;
+  border-radius: 18px 18px 0 0;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.tab.on {
+  height: 88px;              /* 고른 탭은 띠 위로 솟아 보인다 */
+  background: var(--bg);
+  color: var(--brand-dark);
+  z-index: 1;
+}
+/* 고른 탭 아래 양쪽 모서리를 안쪽으로 둥글게 깎아 흰 화면과 매끄럽게 잇는다 */
+.tab.on::before,
+.tab.on::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.tab.on::before {
+  left: -18px;
+  background: radial-gradient(circle at 0 0, transparent 18px, var(--bg) 18.5px);
+}
+.tab.on::after {
+  right: -18px;
+  background: radial-gradient(circle at 100% 0, transparent 18px, var(--bg) 18.5px);
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.menu {
+  height: 300px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 3px solid #eeeeee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* 메뉴 사진 (11/20, assets/menu/*.jpg, 600×400 = 3:2). 16개 모두 사진 */
+.menu-pic {
+  width: 240px;
+  height: 160px;
+  border-radius: 18px;
+}
+.menu-photo { display: block; object-fit: cover; background: #eef1f2; }
+.picked-pic.menu-photo { width: 300px; height: 200px; }
+.menu-name { font-size: 36px; font-weight: bold; }
+.menu-price { font-size: 32px; font-weight: bold; color: var(--brand-dark); }
+
+/* 메뉴 화면: 총 주문 내역을 맨 아래에 붙인다 */
+.body-menu {
+  display: flex;
+  flex-direction: column;
+  padding-top: 28px;
+}
+.cart {
+  margin: auto -40px 0;      /* 화면 양 끝까지 */
+  padding: 18px 40px 28px;
+  border-top: 3px solid var(--line);
+  background: #f4f4f4;
+}
+.cart-head {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
+}
+.cart-title { font-size: 34px; font-weight: bold; }
+.cart-count { font-size: 30px; color: var(--sub); }
+.cart-count strong { font-size: 38px; color: var(--ink); margin-right: 4px; }
+.cart-total { margin-left: auto; font-size: 44px; font-weight: bold; color: var(--brand-dark); }
+.cart-body {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+}
+.cart-list {
+  flex: 1;
+  height: 120px;             /* 2줄이 보이고 나머지는 내려서 본다 */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cart-list::-webkit-scrollbar { display: none; }
+.cart-item {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 30px;
+  border-bottom: 2px solid var(--line);
+}
+.cart-name { flex: 1; font-weight: bold; }
+.cart-qty { width: 100px; text-align: right; color: var(--sub); }
+.cart-price { width: 160px; text-align: right; font-weight: bold; }
+.cart-empty {
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: var(--sub);
+}
+.cart-arrows {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cart-arrow {
+  width: 76px;
+  height: 56px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 3px solid var(--line);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cart-arrow svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cart-arrow:disabled { color: #c4c4c4; cursor: default; }
+/* 총 주문 내역 아래: 취소하기(왼쪽, 작게) + 결제하기(오른쪽, 크게) */
+.cart-buttons {
+  display: flex;
+  gap: 20px;
+  margin-top: 18px;
+}
+.cart-buttons .btn-main {
+  flex: 1;
+  width: auto;
+}
+
+/* ── 4. 수량·옵션 ── */
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 3px solid var(--line);
+}
+.picked-pic { flex: none; }
+.picked-info { display: flex; flex-direction: column; gap: 10px; }
+.picked-name { font-size: 48px; font-weight: bold; }
+.picked-price { font-size: 36px; color: var(--sub); }
+
+.qty-row {
+  margin-top: 28px;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: var(--card);
+  border: 3px solid var(--line);
+}
+.qty-title { flex: 1; font-size: 44px; font-weight: bold; }
+.qty-num {
+  width: 140px;
+  text-align: center;
+  font-size: 76px;
+  font-weight: bold;
+}
+.qty-btn {
+  flex: none;
+  width: 110px;
+  height: 110px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 76px;
+  font-weight: bold;
+  line-height: 1;
+}
+/* 추가 메뉴 (11/20): 수량 칸 아래 사이드·음료 고르기 */
+.addon { display: flex; flex-direction: column; gap: 24px; margin-top: 28px; }
+.addon-group {
+  padding: 20px 20px 24px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 3px solid var(--line);
+}
+.addon-title { margin: 0 0 16px 8px; font-size: 40px; font-weight: bold; }
+.addon-note { margin-left: 12px; font-size: 26px; font-weight: normal; color: var(--sub); }
+.addon-list { display: flex; gap: 12px; }
+.addon-opt {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 6px 12px;
+  border-radius: 16px;
+  border: 4px solid var(--line);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.addon-opt.on { border-color: var(--brand); background: var(--brand-tint); }
+.addon-pic {
+  width: 150px;
+  height: 100px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #eef1f2;
+}
+.addon-none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  color: #b0b0b0;
+}
+.addon-name { font-size: 28px; font-weight: bold; white-space: nowrap; }
+.addon-price { font-size: 24px; color: var(--brand-dark); font-weight: bold; }
+.addon-opt.on .addon-name { color: var(--brand-dark); }
+
+.sum-row {
+  margin-top: 40px;
+  padding: 0 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 44px;
+  font-weight: bold;
+}
+
+/* ── 5. 결제 ── */
+.order-box {
+  padding: 16px 32px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 3px solid var(--line);
+}
+.order-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 28px 0;
+  font-size: 40px;
+  font-weight: bold;
+  border-bottom: 2px solid var(--line);
+}
+.order-sub { font-size: 34px; font-weight: normal; color: var(--sub); }
+.order-total { border-bottom: 0; font-size: 48px; color: var(--brand-dark); }
+
+/* ── 6. 주문 완료 ── */
+.screen-done {
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+.done-title { margin: 0; font-size: 56px; font-weight: bold; }
+.done-num { margin: 0; font-size: 44px; }
+.done-num strong { font-size: 84px; color: var(--brand-dark); margin-left: 12px; }
+.done-sub { margin: 0; font-size: 32px; line-height: 1.5; color: var(--sub); text-align: center; }
+.screen-done { cursor: pointer; }
+.done-next {
+  margin-top: 40px;
+  width: 640px;
+  padding: 32px 28px;
+  border-radius: 24px;
+  border: 4px dashed var(--brand);
+  background: var(--brand-tint);
+  text-align: center;
+}
+.done-touch {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.35;
+  font-weight: bold;
+  color: var(--brand-dark);
+}
+
+/* ── 강조 표시: 지금 눌러야 할 버튼 ── */
+.hl {
+  position: relative;
+  z-index: 2;
+  outline: 8px solid var(--hl);
+  outline-offset: 5px;
+  animation: hl-pulse 1.1s ease-in-out infinite;
+}
+@keyframes hl-pulse {
+  0%, 100% { box-shadow: 0 0 0 13px rgba(255, 204, 0, 0.55); }
+  50%      { box-shadow: 0 0 0 28px rgba(255, 204, 0, 0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hl { animation: none; box-shadow: 0 0 0 18px rgba(255, 204, 0, 0.4); }
+}
+
+/* ── 라벨 추출 모드 (?label=1, 11/20): 안내 띠·강조 없이 키오스크 화면만 원래 크기로 ── */
+body.label-mode #guide { display: none; }
+body.label-mode #frame { transform: none !important; height: 1920px; }
+body.label-mode .hl { outline: none; animation: none; box-shadow: none; }
+
+/* ── 현장 연습용 모드 (?mode=assist, 12/05): 안내 띠·강조 없이 키오스크 화면만, 창 크기에 맞춤 ── */
+body.assist-mode #guide { display: none; }
+body.assist-mode #frame { height: 1920px; }
+body.assist-mode .hl { outline: none; animation: none; box-shadow: none; }
+/* 결제 화면: 담은 메뉴가 많으면 목록 안에서 내려 본다 */
+.pay-items { max-height: 560px; overflow-y: auto; }
