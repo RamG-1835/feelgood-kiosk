@@ -459,13 +459,6 @@
   function startAuto(scr, then) {
     var sec = scr.autoNextSeconds;
     if (!sec) { return; }
-    var bar = sectionOf(scr.id).querySelector('.card-bar span');
-    if (bar) { // 기다림 막대를 처음부터 다시 채운다
-      bar.classList.remove('run');
-      void bar.offsetWidth;
-      bar.style.animationDuration = sec + 's';
-      bar.classList.add('run');
-    }
     autoTimer = setTimeout(function () {
       autoTimer = null;
       then();

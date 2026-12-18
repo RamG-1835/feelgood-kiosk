@@ -660,7 +660,7 @@ button {
   font-weight: bold;
 }
 
-/* 카드 결제: 카드 투입구 그림(assets/card/card_slot.jpg, 500×440)과 기다림 막대 */
+/* 카드 결제: 카드 투입구 그림(assets/card/card_slot.jpg, 500×440)과 "결제 중" 문구 (기다림 막대와 "연습 화면" 문구는 12/18에 뺐다) */
 .body-card {
   display: flex;
   flex-direction: column;
@@ -680,25 +680,7 @@ button {
 }
 .card-slot img { display: block; width: 500px; height: 440px; }
 .card-wait { margin-top: 48px; width: 720px; text-align: center; }
-.card-wait-text { margin: 0 0 24px; font-size: 40px; font-weight: bold; color: var(--brand-dark); }
-.card-bar {
-  height: 22px;
-  border-radius: 11px;
-  background: #eeeeee;
-  overflow: hidden;
-}
-.card-bar span {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: 11px;
-  background: var(--brand);
-}
-/* 화면에 들어올 때 kiosk.js가 붙인다. 시간은 JSON의 autoNextSeconds로 맞춘다 */
-.card-bar span.run { animation: card-fill linear forwards; }
-@keyframes card-fill { from { width: 0; } to { width: 100%; } }
-.card-practice { margin: 24px 0 0; font-size: 28px; color: #999999; }
-body.label-mode .card-bar span { width: 40%; }
+.card-wait-text { margin: 0; font-size: 40px; font-weight: bold; color: var(--brand-dark); }
 
 /* ── 6. 주문 완료 ── */
 .screen-done {
