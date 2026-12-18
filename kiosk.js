@@ -45,6 +45,12 @@
  *   결제 화면에 모두 나온다. 결제 화면의 '취소'는 담은 메뉴를 두고 메뉴 화면으로, 메뉴 화면의 '취소하기'는
  *   담은 메뉴를 모두 비운다. 담은 메뉴가 없으면 '결제하기'는 넘어가지 않는다.
  *
+ * [결제수단·카드 결제] (12/18) 결제 화면 → 결제수단 선택(pay_method) → 카드 결제(card) → 주문 완료.
+ *   결제수단 버튼은 data-cls="btn_paymethod"(신용카드·간편결제·모바일 쿠폰)이고 신용카드가 정답이다.
+ *   카드 결제 화면은 누를 버튼이 없다. JSON의 autoNextSeconds(5초)가 지나면 저절로 next(완료)로 간다.
+ *   이때는 press 없이 screen → speak만 나간다. 그 전에 뒤로·처음으로 가면 시간 재기를 멈춘다.
+ *   실제 결제는 하지 않는다(카드 번호 등 입력 없음). 현장 연습용 모드도 같은 화면을 지나간다.
+ *
  * 아직 넣지 않은 것 (확인필요.md 참고):
  *   브라우저 단독 음성, 연습 기록
  *   현장 보조 모드 전용 항목(assistSkip, assistGuide, screenDetect, notRecognized)은 웹에서 쓰지 않는다.
@@ -202,6 +208,9 @@
       document.getElementById('pay-dine').textContent = S.task.dine;
       document.getElementById('pay-total').textContent = won((price + extraPrice) * state.qty);
     }
+    // 결제수단·카드 결제 화면의 금액은 결제 화면의 결제 금액과 같다
+    var total = document.getElementById('pay-total').textContent;
+    Array.prototype.forEach.call(kioskEl.querySelectorAll('[data-total]'), function (el) { el.textContent = total; });
 
     renderCart();
   }
@@ -420,6 +429,7 @@
     idleStage = 0;
     if (assistMode) { return; } // 현장 연습용 모드는 재안내하지 않는다
     if (screenById[state.screen].final) { return; }
+    if (screenById[state.screen].autoNextSeconds) { return; } // 저절로 넘어가는 화면(카드 결제)은 재안내하지 않는다
     idleTimer = setTimeout(onIdle, S.idleSeconds * 1000);
   }
 
@@ -434,6 +444,34 @@
     idleTimer = setTimeout(onIdle, S.idleSeconds * 1000);
   }
 
+  // ── 저절로 넘어가는 화면 (12/18, 카드 결제) ──
+  // JSON 화면에 autoNextSeconds가 있으면 들어온 뒤 그 초가 지나면 then()을 부른다(보통 next 화면으로).
+  // 다른 화면으로 옮기면(goTo·assistGo) 먼저 stopAuto()로 멈춘다.
+  var autoTimer = null;
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function startAuto(scr, then) {
+    var sec = scr.autoNextSeconds;
+    if (!sec) { return; }
+    var bar = sectionOf(scr.id).querySelector('.card-bar span');
+    if (bar) { // 기다림 막대를 처음부터 다시 채운다
+      bar.classList.remove('run');
+      void bar.offsetWidth;
+      bar.style.animationDuration = sec + 's';
+      bar.classList.add('run');
+    }
+    autoTimer = setTimeout(function () {
+      autoTimer = null;
+      then();
+    }, sec * 1000);
+  }
+
   // 완료 화면에서 시작 화면으로 (앱은 이 이벤트를 받으면 engine.returnToStart()를 부르면 된다)
   function returnToStart(reason) {
     send({ type: 'returnToStart', reason: reason });
@@ -444,6 +482,7 @@
   function goTo(screenId, prefix) {
     var scr = screenById[screenId];
     var from = state.screen;
+    stopAuto();
     state.screen = screenId;
     state.wrong = 0;
     if (screenId === S.start) {
@@ -468,6 +507,8 @@
     }
     startStep(prefix);
     restartIdleTimer();
+    // 카드 결제: 버튼 없이 시간이 지나면 다음 화면으로 (press 없이 screen → speak만 나간다)
+    startAuto(scr, function () { goTo(scr.next, ''); });
   }
 
   function indexOfScreen(id) {
@@ -652,6 +693,7 @@
   // 화면을 옮긴다. keepTab이면 열려 있던 메뉴 종류를 그대로 둔다(수량·결제 화면에서 돌아올 때).
   function assistGo(screenId, keepTab) {
     var scr = screenById[screenId];
+    stopAuto();
     state.screen = screenId;
     state.step = 0;
     state.wrong = 0;
@@ -668,6 +710,7 @@
     kiosk.clearHighlight();
     cartList.scrollTop = cartList.scrollHeight; // 방금 담은 메뉴가 보이게
     updateCartArrows();
+    startAuto(scr, function () { assistGo(scr.next); }); // 카드 결제: 5초 뒤 완료
   }
 
   // 같은 메뉴·같은 추가 메뉴를 다시 담으면 수량을 더하고, 아니면 새 줄로 담는다
@@ -691,6 +734,8 @@
       if (id === 'dine_or_takeout') { assistGo(S.start); }
       else if (id === 'menu' || id === 'menu_cart') { assistGo('dine_or_takeout', true); }
       else if (id === 'option' || id === 'pay') { assistGo(assistMenuScreen(), true); }
+      else if (id === 'pay_method') { assistGo('pay'); }
+      else if (id === 'card') { assistGo('pay_method'); }
       return;
     }
     if (id === 'start') {
@@ -726,8 +771,12 @@
         assistGo('menu_cart', true);
       }
     } else if (id === 'pay') {
-      if (cls === 'btn_pay') { assistGo('done'); }
+      if (cls === 'btn_pay') { assistGo('pay_method'); } // 12/18: 완료 대신 결제수단 선택으로
       else if (cls === 'btn_cancel') { assistGo(assistMenuScreen(), true); } // 담은 메뉴는 그대로
+    } else if (id === 'pay_method') {
+      // 신용카드만 카드 결제 화면이 있다. 간편결제·모바일 쿠폰은 화면이 없어 눌러도 그대로 둔다
+      if (cls === 'btn_paymethod' && label === '신용카드') { assistGo('card'); }
+      else if (cls === 'btn_cancel') { assistGo('pay'); } // 결제 취소: 주문 확인으로, 담은 메뉴는 그대로
     }
   }
 

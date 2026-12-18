@@ -281,6 +281,76 @@
         </footer>
       </section>
 
+      <!-- 5-2. 결제수단 선택 (12/18). 신용카드가 정답, 간편결제·모바일 쿠폰·결제 취소는 교육 모드에서 오답 -->
+      <section class="screen" data-screen="pay_method" hidden>
+        <header class="topbar">
+          <button class="nav" data-cls="btn_back" data-label="뒤로" aria-label="뒤로"><svg class="nav-icon" viewBox="0 0 48 48" aria-hidden="true"><polyline points="30,8 14,24 30,40"/></svg></button>
+          <h1>결제수단 선택</h1>
+          <button class="nav" data-cls="btn_home" data-label="처음으로" aria-label="처음으로"><svg class="nav-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 23 L24 7 L42 23"/><path d="M11 19 V41 H20 V29 H28 V41 H37 V19"/></svg></button>
+        </header>
+        <ol class="paysteps" aria-hidden="true">
+          <li><small>STEP 1</small>주문 확인</li>
+          <li class="on"><small>STEP 2</small>결제수단 선택</li>
+          <li><small>STEP 3</small>카드 결제</li>
+          <li><small>STEP 4</small>완료</li>
+        </ol>
+        <div class="body">
+          <p class="pay-title"><em>결제수단을</em><br>선택해 주세요</p>
+          <div class="method-grid">
+            <button class="method" data-cls="btn_paymethod" data-label="신용카드">
+              <img class="method-pic" src="assets/card/card_icon.jpg" alt="" aria-hidden="true">
+              <span class="method-text">신용카드</span>
+            </button>
+            <button class="method" data-cls="btn_paymethod" data-label="간편결제">
+              <span class="method-icon icon-easy" aria-hidden="true">PAY</span>
+              <span class="method-text">간편결제</span>
+            </button>
+            <button class="method" data-cls="btn_paymethod" data-label="모바일 쿠폰">
+              <span class="method-icon icon-coupon" aria-hidden="true">쿠폰</span>
+              <span class="method-text">모바일 쿠폰</span>
+            </button>
+          </div>
+        </div>
+        <div class="pay-sum">
+          <div class="pay-sum-line"><span>주문 금액</span><span data-total>11,000원</span></div>
+          <div class="pay-sum-line"><span>할인 금액</span><span>0원</span></div>
+          <div class="pay-sum-line pay-sum-total"><span>총 결제금액</span><span data-total>11,000원</span></div>
+        </div>
+        <footer class="bottom">
+          <button class="btn-wide-sub" data-cls="btn_cancel" data-label="결제 취소">결제 취소</button>
+        </footer>
+      </section>
+
+      <!-- 5-3. 카드 결제 (12/18). 카드를 꽂는 흉내만 한다(실제 결제 없음). autoNextSeconds(5초) 뒤 자동으로 완료 화면 -->
+      <section class="screen" data-screen="card" hidden>
+        <header class="topbar">
+          <button class="nav" data-cls="btn_back" data-label="뒤로" aria-label="뒤로"><svg class="nav-icon" viewBox="0 0 48 48" aria-hidden="true"><polyline points="30,8 14,24 30,40"/></svg></button>
+          <h1>카드 결제</h1>
+          <button class="nav" data-cls="btn_home" data-label="처음으로" aria-label="처음으로"><svg class="nav-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 23 L24 7 L42 23"/><path d="M11 19 V41 H20 V29 H28 V41 H37 V19"/></svg></button>
+        </header>
+        <ol class="paysteps" aria-hidden="true">
+          <li><small>STEP 1</small>주문 확인</li>
+          <li><small>STEP 2</small>결제수단 선택</li>
+          <li class="on"><small>STEP 3</small>카드 결제</li>
+          <li><small>STEP 4</small>완료</li>
+        </ol>
+        <div class="body body-card">
+          <p class="pay-title"><em>신용카드를</em><br>카드 투입구에 꽂아 주세요</p>
+          <p class="card-note">결제가 끝날 때까지 카드를 빼지 마세요</p>
+          <div class="card-slot">
+            <img src="assets/card/card_slot.jpg" alt="" aria-hidden="true">
+          </div>
+          <div class="card-wait">
+            <p class="card-wait-text">결제 중입니다… 잠시만 기다려 주세요</p>
+            <div class="card-bar"><span id="card-bar-fill"></span></div>
+            <p class="card-practice">연습 화면이라 실제로 결제되지 않아요</p>
+          </div>
+        </div>
+        <div class="pay-sum pay-sum-card">
+          <div class="pay-sum-line pay-sum-total"><span>총 결제금액</span><span data-total>11,000원</span></div>
+        </div>
+      </section>
+
       <!-- 6. 주문 완료 (종료 화면). 화면을 눌러야만 시작 화면으로 돌아간다 (자동 복귀 없음) -->
       <section class="screen screen-done" data-screen="done" hidden>
         <p class="done-title">주문이 완료되었습니다</p>
